@@ -177,8 +177,9 @@ HD.player = (function () {
     P.pos.z = Math.max(-45, Math.min(45, P.pos.z));
     if (P.pos.y > 37) { P.pos.y = 37; P.vel.y = Math.min(0, P.vel.y); }
     // conveyor push
-    for (var m = 0; m < HD.world.conveyors.length; m++) {
-      var cv = HD.world.conveyors[m];
+    var convs = HD.world.conveyors();
+    for (var m = 0; m < convs.length; m++) {
+      var cv = convs[m];
       if (Math.abs(P.pos.y - cv.max.y) < 0.35 &&
           P.pos.x > cv.min.x && P.pos.x < cv.max.x &&
           P.pos.z > cv.min.z && P.pos.z < cv.max.z) {
