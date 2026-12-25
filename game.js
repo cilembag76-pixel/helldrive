@@ -312,17 +312,22 @@ HD.game = (function () {
   }
   function loop() {
     requestAnimationFrame(loop);
-    var dt = Math.min(0.05, clock.getDelta());
-    if (running) {
-      keyboardMove();
-      t += dt;
-      HD.world.update(dt, t);
-      HD.player.update(dt);
-      HD.enemies.update(dt, HD.player.P, callbacks);
-      updateWaves(dt);
-      updateHUD(dt);
+    try {
+      var dt = Math.min(0.05, clock.getDelta());
+      if (running) {
+        keyboardMove();
+        t += dt;
+        HD.world.update(dt, t);
+        HD.player.update(dt);
+        HD.enemies.update(dt, HD.player.P, callbacks);
+        updateWaves(dt);
+        updateHUD(dt);
+      }
+      renderer.render(scene, camera);
+    } catch (e) {
+      if (window.HDERR) HDERR('LOOP: ' + (e && e.stack ? e.stack : e));
+      running = false;
     }
-    renderer.render(scene, camera);
   }
 
   return {
@@ -331,4 +336,12 @@ HD.game = (function () {
     get diff() { return diff; }, get wave() { return wave; }
   };
 })();
-window.addEventListener('load', function () { HD.game.init(); });
+window.addEventListener('load', function () {
+  try {
+    if (typeof THREE === 'undefined') throw new Error('THREE not loaded');
+    HD.game.init();
+  } catch (e) {
+    if (window.HDERR) HDERR('INIT: ' + (e && e.stack ? e.stack : e));
+    else alert('INIT: ' + e);
+  }
+});
