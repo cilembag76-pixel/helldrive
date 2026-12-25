@@ -281,6 +281,7 @@ HD.world = (function () {
 
   return { build: build, update: update, emit: emit, damagePlating: damagePlating,
            colliders: function () { return W.colliders; },
+           conveyors: function () { return W.conveyors; },
            anchors: function () { return W.anchors; },
            pods: function () { return W.pods; },
            particles: function () { return W.particles; } };
