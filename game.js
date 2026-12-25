@@ -31,8 +31,8 @@ HD.game = (function () {
     HD.enemies.init(scene);
     HD.player.init(scene, camera);
     clock = new THREE.Clock();
-    isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    if (isTouch) document.getElementById('touch').classList.add('on');
+    isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
     bindInput();
     window.addEventListener('resize', function () {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -127,7 +127,7 @@ HD.game = (function () {
     started = true; running = true; paused = false;
     document.getElementById('screen').classList.add('hidden');
     document.getElementById('hud').classList.add('on');
-    if (isTouch) document.getElementById('touch').classList.add('on');
+    document.getElementById('touch').classList.add('on');
     document.getElementById('hint').textContent = isTouch
       ? 'STAY MOVING · KILL TO REFILL ENERGY · PARRY WITH JUDGE'
       : 'CLICK TO LOCK MOUSE · STAY MOVING · F TO PARRY · SHIFT TO DASH';
@@ -192,7 +192,7 @@ HD.game = (function () {
       inp.pressed.swap = true; e.preventDefault();
     }, { passive: false });
 
-    // Touch joystick
+    // Unified touch / pointer controls (fingers, stylus, mouse)
     var stickBase = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
     var stickId = null, lookId = null, lastX = 0, lastY = 0;
     inp.joyActive = false;
@@ -206,38 +206,34 @@ HD.game = (function () {
       knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
       inp.move.x = dx / max; inp.move.y = -dy / max;
     }
-    stickBase.addEventListener('touchstart', function (e) {
-      e.preventDefault(); var tt = e.changedTouches[0]; stickId = tt.identifier;
-      updateStick(tt.clientX, tt.clientY);
-    }, { passive: false });
-    document.addEventListener('touchmove', function (e) {
-      for (var i = 0; i < e.changedTouches.length; i++) {
-        var tt = e.changedTouches[i];
-        if (tt.identifier === stickId) { updateStick(tt.clientX, tt.clientY); e.preventDefault(); }
-        else if (tt.identifier === lookId) {
-          inp.look.dx += (tt.clientX - lastX) * 1.5;
-          inp.look.dy += (tt.clientY - lastY) * 1.5;
-          lastX = tt.clientX; lastY = tt.clientY; e.preventDefault();
-        }
+    stickBase.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      stickId = e.pointerId;
+      try { stickBase.setPointerCapture(e.pointerId); } catch (err) {}
+      updateStick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (e.pointerId === stickId) { e.preventDefault(); updateStick(e.clientX, e.clientY); }
+      else if (e.pointerId === lookId) {
+        e.preventDefault();
+        inp.look.dx += (e.clientX - lastX) * 1.6;
+        inp.look.dy += (e.clientY - lastY) * 1.6;
+        lastX = e.clientX; lastY = e.clientY;
       }
     }, { passive: false });
-    function endTouch(e) {
-      for (var i = 0; i < e.changedTouches.length; i++) {
-        var tt = e.changedTouches[i];
-        if (tt.identifier === stickId) {
-          stickId = null; inp.joyActive = false; inp.move.x = 0; inp.move.y = 0;
-          knob.style.transform = 'translate(0,0)';
-        }
-        if (tt.identifier === lookId) lookId = null;
+    function endPointer(e) {
+      if (e.pointerId === stickId) {
+        stickId = null; inp.joyActive = false; inp.move.x = 0; inp.move.y = 0;
+        knob.style.transform = 'translate(0,0)';
       }
+      if (e.pointerId === lookId) lookId = null;
     }
-    document.addEventListener('touchend', endTouch);
-    document.addEventListener('touchcancel', endTouch);
-    // Look anywhere on the right side / open area
-    document.getElementById('gl').addEventListener('touchstart', function (e) {
-      if (!started || !running) return;
-      var tt = e.changedTouches[0];
-      if (lookId === null) { lookId = tt.identifier; lastX = tt.clientX; lastY = tt.clientY; }
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+    // Look by dragging anywhere on the open play area
+    document.getElementById('gl').addEventListener('pointerdown', function (e) {
+      if (!started || !running || e.pointerType === 'mouse') return;
+      if (lookId === null) { lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY; }
       e.preventDefault();
     }, { passive: false });
     // Buttons
@@ -249,27 +245,19 @@ HD.game = (function () {
     Object.keys(btnMap).forEach(function (id) {
       var el = document.getElementById(id), act = btnMap[id];
       if (!el) return;
-      el.addEventListener('touchstart', function (e) {
+      el.addEventListener('pointerdown', function (e) {
         e.preventDefault(); e.stopPropagation();
         el.classList.add('down');
         if (act === 'fire' || act === 'alt') inp[act] = true;
         inp.pressed[act] = true;
-      }, { passive: false });
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      });
       function up(e) {
         e.preventDefault(); el.classList.remove('down');
         if (act === 'fire' || act === 'alt') inp[act] = false;
       }
-      el.addEventListener('touchend', up, { passive: false });
-      el.addEventListener('touchcancel', up, { passive: false });
-      // also allow mouse click for desktop testing
-      el.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-        if (act === 'fire' || act === 'alt') inp[act] = true;
-        inp.pressed[act] = true;
-      });
-      el.addEventListener('mouseup', function (e) {
-        if (act === 'fire' || act === 'alt') inp[act] = false;
-      });
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
     });
     // Difficulty & start
     var modeBtns = document.querySelectorAll('#modeRow button');
