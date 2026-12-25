@@ -85,8 +85,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05070a;font-family:
 </style>
 </head>
 <body>
-<div id="err" style="position:fixed;left:0;top:0;right:0;z-index:99;background:#700;color:#fff;font:12px monospace;padding:8px;display:none;white-space:pre-wrap;pointer-events:none"></div>
-<script>window.onerror=function(m,u,l){var e=document.getElementById('err');if(e){e.style.display='block';e.textContent+=m+' @'+l+'\n';}};</script>
+<div id="err" style="position:fixed;left:0;top:0;right:0;z-index:99;background:#700;color:#fff;font:11px monospace;padding:8px;display:none;white-space:pre-wrap;pointer-events:none"></div>
+<script>
+window.HDERR = function (msg) {
+  var e = document.getElementById('err');
+  if (e) { e.style.display = 'block'; e.textContent += String(msg) + '\n'; }
+};
+window.onerror = function (m, u, l, c, err) {
+  HDERR('ERR: ' + m + ' @' + l + ':' + c + (err && err.stack ? '\n' + err.stack : ''));
+};
+window.addEventListener('unhandledrejection', function (e) { HDERR('PROMISE: ' + e.reason); });
+</script>
 <canvas id="gl"></canvas>
 <div id="fx"></div>
 <div id="dmg"></div>
