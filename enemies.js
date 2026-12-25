@@ -83,7 +83,7 @@ HD.enemies = (function () {
     var s = SPEC[type];
     var hp = s.hp;
     if (HD.game && HD.game.diff === 0) hp *= 0.8;
-    if (HD.player && HD.player.overdrive > 0) hp *= 0.75; // OVERDRIVE fragility
+    if (HD.player && HD.player.P.overdrive > 0) hp *= 0.75; // OVERDRIVE fragility
     var e = {
       id: nextId++, type: type, hp: hp, maxHp: hp,
       pos: pos.clone(), vel: new THREE.Vector3(),
@@ -117,7 +117,7 @@ HD.enemies = (function () {
       var toAttacker = fromDir.clone().setY(0).normalize();
       if (toAttacker.dot(e.face) > 0.5) dmg *= 0.5;
     }
-    if (HD.player && HD.player.overdrive > 0) dmg *= 1.15;
+    if (HD.player && HD.player.P.overdrive > 0) dmg *= 1.15;
     e.hp -= dmg; e.flash = 0.1;
     HD.world.emit(hitPos || e.pos, isHead ? 10 : 5, isHead ? 0xffd040 : 0xff6a2a, 7, 0.14);
     if (e.hp <= 0) {
